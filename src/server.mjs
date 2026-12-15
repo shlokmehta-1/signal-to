@@ -1,6 +1,7 @@
 import http from "node:http";
 import { readFileSync } from "node:fs";
-import { info, plan, predict, insights } from "./engine.mjs";
+import { info, predict, insights } from "./engine.mjs";
+import { compare, alerts } from "./journey.mjs";
 import { live } from "./vehicles.mjs";
 const files = {
   "/": "public/index.html",
@@ -11,7 +12,8 @@ const files = {
 };
 const handlers = {
   "/api/info": () => info,
-  "/api/plan": plan,
+  "/api/plan": compare,
+  "/api/alerts": alerts,
   "/api/predict": predict,
   "/api/insights": insights,
   "/api/live": live,

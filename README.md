@@ -33,11 +33,17 @@ Open http://127.0.0.1:4173. On Windows, use npm.cmd if PowerShell blocks npm.ps1
 | Layer | Implementation |
 | --- | --- |
 | Browser | JavaScript modules, responsive CSS, Leaflet, OpenStreetMap |
-| HTTP | Node server bound to loopback, explicit asset allowlist and five read-only JSON endpoints |
+| HTTP | Node server bound to loopback, explicit asset allowlist and six read-only JSON endpoints |
 | Live | Protobuf decoding of TTC BusTime GTFS Realtime, shared in-flight request, 20-second server cache, 30-second UI polling |
 | Preparation | ZIP extraction, CSV joins, stop sequence ordering, normalization of Bloor and Yonge platforms into one interchange |
 | Routing | Earliest-arrival connection scan with per-train boarding state, service calendars and exception dates |
 | Forecasting | L2-regularized logistic regression trained at startup using deterministic batch gradient descent |
+
+### Departure comparisons and alerts
+
+Navigator also searches 15 and 30 minutes earlier. It recommends a lower maximum boarding-hour line risk across legs, comparing estimates rounded to one decimal place. This is a comparison metric, not the probability of a personal delay.
+
+Navigator checks [TTC route notices](https://alerts.ttc.ca/api/alerts/list) every minute. Published windows are compared with scheduled legs in Toronto time. Notices can apply to only some stops or hours and do not alter routing. Other current notices appear separately.
 
 ### Coverage
 

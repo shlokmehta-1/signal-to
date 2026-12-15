@@ -262,6 +262,95 @@ const timeLabel = (s) =>
   [Math.floor(s / 3600), Math.floor(s / 60) % 60]
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
+function departures(options) {
+  const [base, ...earlier] = options;
+  const best = earlier
+    .filter((o) => o.peak !== null && base.peak !== null && o.peak < base.peak)
+    .sort((a, b) => a.peak - b.peak)[0];
+  const heading = best
+    ? "Lower line risk at " + timeLabel(best.dep)
+    : earlier.some((o) => o.peak !== null) && base.peak !== null
+      ? "No lower estimate found"
+      : "No comparable earlier trip";
+  return (
+    "<h3>" +
+    heading +
+    "</h3><p>Highest line risk across boarding hours · not a trip probability</p>" +
+    options
+      .map((o) => {
+        const label =
+          timeLabel(o.dep) +
+          " → " +
+          timeLabel(o.arr) +
+          " · " +
+          (o.peak === null ? "Outside model hours" : o.peak + "%");
+        return o === base
+          ? "<p>Selected · " + label + "</p>"
+          : '<button data-time="' +
+              o.time +
+              '">' +
+              (o === best ? "Recommended · " : "") +
+              label +
+              "</button>";
+      })
+      .join("")
+  );
+}
+async function showAlerts(trip, d, id) {
+  const feed = await api("alerts").catch(() => null);
+  if (id !== revision) return;
+  const box = $("#notices");
+  if (!feed) {
+    box.textContent = "TTC alerts unavailable. Check TTC before travelling.";
+    return;
+  }
+  const local = (ms) => new Date(ms).toLocaleString("sv-SE", tz);
+  const serviceTime = (s) =>
+    new Date(Date.parse(d) + s * 1000)
+      .toISOString()
+      .slice(0, 19)
+      .replace("T", " ");
+  const lines = feed.items.filter((a) =>
+    trip.legs.some((l) => l.line === a.line),
+  );
+  const matches = lines.filter((a) =>
+    trip.legs.some(
+      (l) =>
+        l.line === a.line &&
+        (!a.start || local(a.start) <= serviceTime(l.arr)) &&
+        (!a.end || local(a.end) >= serviceTime(l.dep)),
+    ),
+  );
+  const current = lines.filter((a) => a.current && !matches.includes(a));
+  const group = (title, list) =>
+    list.length
+      ? "<details><summary>" +
+        title +
+        " (" +
+        list.length +
+        ")</summary>" +
+        list
+          .map(
+            (a) =>
+              "<p><b>Line " + esc(a.line) + "</b> · " + esc(a.text) + "</p>",
+          )
+          .join("") +
+        "</details>"
+      : "";
+  const expanded = box
+    .querySelector("details[open]")
+    ?.querySelector("summary").textContent;
+  box.innerHTML =
+    "<h3>TTC service alerts</h3>" +
+    (group("Possible trip overlap", matches) ||
+      "<p>No matching line notices for this time.</p>") +
+    group("Other current notices on these lines", current) +
+    "<p>Checked " +
+    local(feed.checked).slice(11, 16) +
+    " Toronto time · Notices may cover only part of a line.</p>";
+  for (const detail of box.querySelectorAll("details"))
+    detail.open = detail.querySelector("summary").textContent === expanded;
+}
 function planner() {
   const stations = Object.keys(info.stations).sort();
   status.textContent =
@@ -281,12 +370,14 @@ function planner() {
     form.requestSubmit();
   };
   form.onchange = () => {
+    clearInterval(timer);
     layer.clearLayers();
     $("#result").textContent = "Update your trip to see new directions.";
     revision++;
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
+    clearInterval(timer);
     const id = ++revision;
     const params = Object.fromEntries(new FormData(form));
     const trip = await api("plan", params);
@@ -361,7 +452,16 @@ function planner() {
     map.fitBounds(points, { padding: [35, 35] });
     $("#result").innerHTML =
       html +
+      '<div id="notices">Checking TTC alerts…</div>' +
+      (trip.options ? departures(trip.options) : String()) +
       "<p>Line risk estimates a 5+ minute delay anywhere on the line during the departure hour. See Predict for model performance.</p><p>Allows 5 minutes to change trains, 8 at Spadina. Map connects stations directly. No live disruption adjustments.</p>";
+    for (const button of panel.querySelectorAll("[data-time]"))
+      button.onclick = () => {
+        f.time.value = button.dataset.time;
+        form.requestSubmit();
+      };
+    showAlerts(trip, params.d, id);
+    timer = setInterval(() => showAlerts(trip, params.d, id), 60000);
   };
   form.requestSubmit();
 }
