@@ -1,0 +1,12 @@
+node_modules/
+catalog.json
+schedule.zip
+raw.json
+live.pb
+*.log
+.env*
+*.png
+.cache/
+
+.cache-live.json
+!screenshots/desktop.png
