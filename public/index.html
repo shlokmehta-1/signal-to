@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Signal TO · Toronto transit</title>
+    <link rel="stylesheet" href="/leaflet.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/leaflet.js"></script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg
+          width="36"
+          height="36"
+          viewBox="0 0 36 36"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="4"
+        >
+          <rect width="36" height="36" rx="10" fill="#64ebc3" stroke="none" />
+          <path
+            d="M26 9H13a5 5 0 0 0 0 10h10a4 4 0 0 1 0 8H10"
+            stroke="#102637"
+            stroke-linecap="round"
+          />
+          <circle
+            cx="26"
+            cy="9"
+            r="3"
+            fill="white"
+            stroke="#102637"
+            stroke-width="2"
+          />
+          <circle
+            cx="10"
+            cy="27"
+            r="3"
+            fill="white"
+            stroke="#102637"
+            stroke-width="2"
+          /></svg
+        >Signal<span>TO</span></strong
+      >
+      <nav></nav>
+      <time></time>
+      <button id="theme" aria-label="Dark mode" aria-pressed="false">
+        Dark mode
+      </button>
+    </header>
+    <main>
+      <div id="error" role="alert" hidden>
+        Couldn’t load transit data. Check your connection and
+        <button>try again</button>.
+      </div>
+      <div class="heading">
+        <div>
+          <small>TORONTO &nbsp; / &nbsp; TTC NETWORK</small>
+          <h1>Transit explorer</h1>
+        </div>
+        <div id="status"></div>
+      </div>
+      <div id="layout">
+        <section id="panel">Loading transit data…</section>
+        <section id="map"></section>
+        <section id="chart" hidden></section>
+      </div>
+      <footer>
+        Independent project · Toronto local time ·
+        <a href="https://open.toronto.ca/open-data-licence/"
+          >Contains information licensed under the Open Government Licence –
+          Toronto</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>
