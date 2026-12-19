@@ -52,8 +52,13 @@ const api = async (name, params = {}) => {
   return response.json();
 };
 const tz = { timeZone: "America/Toronto" };
-const today = new Date().toLocaleDateString("sv-SE", tz);
+let today;
 function clock() {
+  const date = new Date().toLocaleDateString("sv-SE", tz);
+  if (date !== today) {
+    today = date;
+    if ($("#schedule-warning")) updateScheduleWarning();
+  }
   $("time").textContent =
     new Date().toLocaleTimeString("en-CA", { ...tz, hour12: false }) + " ET";
 }
@@ -351,6 +356,18 @@ async function showAlerts(trip, d, id) {
   for (const detail of box.querySelectorAll("details"))
     detail.open = detail.querySelector("summary").textContent === expanded;
 }
+function updateScheduleWarning() {
+  const warning = $("#schedule-warning");
+  const first = info.dates[0],
+    last = info.dates.at(-1);
+  warning.textContent =
+    today < first
+      ? "This schedule starts on " + first + ". Today's trips are unavailable."
+      : today > last
+        ? "This schedule expired after " + last + ". Only past trips are shown."
+        : "";
+  warning.hidden = !warning.textContent;
+}
 function planner() {
   const stations = Object.keys(info.stations).sort();
   status.textContent =
@@ -361,10 +378,22 @@ function planner() {
     '</select></label><label>To<select name="to">' +
     options(stations, "Kipling") +
     '</select></label><div class="row"><label>Service day<select name="d">' +
-    options(info.dates, info.dates.includes(today) ? today : info.dates[1]) +
+    options(
+      info.dates,
+      today < info.dates[0]
+        ? info.dates[0]
+        : info.dates.includes(today)
+          ? today
+          : info.dates.at(-1),
+    ) +
     '</select></label><label>Leave after<input required type="time" name="time" value="08:00"></label></div><button class="cta">Find earliest arrival →</button></form><div id="result"></div>';
   const form = $("form"),
     f = form.elements;
+  form.insertAdjacentHTML(
+    "beforebegin",
+    '<div id="schedule-warning" role="status"></div>',
+  );
+  updateScheduleWarning();
   $(".swap").onclick = () => {
     [f.from.value, f.to.value] = [f.to.value, f.from.value];
     form.requestSubmit();
