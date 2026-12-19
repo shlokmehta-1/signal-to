@@ -349,6 +349,26 @@ summary {
   background: #443416;
   color: #ffe39a;
 }
+.journeys {
+  margin: 10px 0;
+  font-size: 14px;
+}
+.journeys button {
+  padding: 9px 6px;
+  text-align: left;
+}
+.journeys button:hover {
+  text-decoration: underline;
+}
+#saved-list > div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #81939455;
+}
+#saved-list button:last-child {
+  font-size: 12px;
+  opacity: 0.8;
+}
 .swap {
   float: right;
   background: #e8f3f1;

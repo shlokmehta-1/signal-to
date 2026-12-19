@@ -368,6 +368,82 @@ function updateScheduleWarning() {
         : "";
   warning.hidden = !warning.textContent;
 }
+function savedJourneys(form, stations) {
+  const f = form.elements;
+  let saved = [];
+  try {
+    saved = JSON.parse(preference("journeys") || "[]").filter(
+      (j) =>
+        j &&
+        stations.includes(j.from) &&
+        stations.includes(j.to) &&
+        j.from !== j.to &&
+        typeof j.time === "string" &&
+        /^([01]\d|2[0-3]):[0-5]\d$/.test(j.time),
+    );
+  } catch {
+    // Ignore malformed browser data.
+  }
+  form.insertAdjacentHTML(
+    "afterend",
+    `
+    <section class="journeys">
+      <button id="save-journey">☆ Save journey</button>
+      <span role="status"></span>
+      <div id="saved-list"></div>
+    </section>`,
+  );
+  const list = $("#saved-list");
+  const status = $(".journeys span");
+  function persist(next) {
+    const data = JSON.stringify(next);
+    preference("journeys", data);
+    if (preference("journeys") !== data) {
+      status.textContent = "Browser storage unavailable.";
+      return;
+    }
+    saved = next;
+    status.textContent = "";
+    render();
+  }
+  function render() {
+    list.innerHTML = saved.length
+      ? "<h3>Saved journeys</h3><small>Uses the selected service day</small>"
+      : "";
+    for (const j of saved) {
+      const row = document.createElement("div");
+      const use = document.createElement("button");
+      use.textContent = j.from + " → " + j.to + " · " + j.time;
+      use.onclick = () => {
+        f.from.value = j.from;
+        f.to.value = j.to;
+        f.time.value = j.time;
+        status.textContent = "";
+        form.requestSubmit();
+      };
+      const remove = document.createElement("button");
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove " + use.textContent);
+      remove.onclick = () => persist(saved.filter((item) => item !== j));
+      row.append(use, remove);
+      list.append(row);
+    }
+  }
+  $("#save-journey").onclick = () => {
+    if (!form.reportValidity()) return;
+    const from = f.from.value,
+      to = f.to.value,
+      time = f.time.value;
+    if (from === to) status.textContent = "Choose different stations.";
+    else if (
+      saved.some((j) => j.from === from && j.to === to && j.time === time)
+    )
+      status.textContent = "Already saved.";
+    else persist([{ from, to, time }, ...saved]);
+  };
+  form.addEventListener("change", () => (status.textContent = ""));
+  render();
+}
 function planner() {
   const stations = Object.keys(info.stations).sort();
   status.textContent =
@@ -394,6 +470,7 @@ function planner() {
     '<div id="schedule-warning" role="status"></div>',
   );
   updateScheduleWarning();
+  savedJourneys(form, stations);
   $(".swap").onclick = () => {
     [f.from.value, f.to.value] = [f.to.value, f.from.value];
     form.requestSubmit();
