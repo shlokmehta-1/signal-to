@@ -10,3 +10,5 @@ live.pb
 
 .cache-live.json
 !screenshots/desktop.png
+
+!.env.example
